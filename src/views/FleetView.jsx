@@ -72,7 +72,7 @@ export function FleetView() {
 
   return <>
     <Summaries>
-      <SummaryTile title="Câmeras vinculadas" isLoading={loading}>{cameras.length}</SummaryTile>
+      <SummaryTile title="Ativos com câmera" isLoading={loading}>{cameras.length}</SummaryTile>
       <SummaryTile title="Online" tileType={SummaryTileType.Success} isLoading={loading}>{counts.online}</SummaryTile>
       <SummaryTile title="Dormindo" tileType={SummaryTileType.Info} isLoading={loading}>{counts.sleep}</SummaryTile>
       <SummaryTile title="Offline ou sem status" tileType={counts.offline ? SummaryTileType.Warning : SummaryTileType.Default} isLoading={loading}>{counts.offline}</SummaryTile>
@@ -80,7 +80,7 @@ export function FleetView() {
     <Section id="hikv-fleet" title="Situação da frota"
       description={`Status e última posição reportada pela câmera. Atualização automática a cada minuto${updatedAt ? ` · última às ${updatedAt.toLocaleTimeString('pt-BR')}` : ''}.`}>
       <ErrorBanner error={error} onRetry={load} />
-      <DataTable rows={rows} isLoading={loading} empty="Nenhuma câmera vinculada aos veículos do filtro atual." columns={[
+      <DataTable rows={rows} isLoading={loading} empty="Nenhum ativo com ID Hikvision no filtro atual." columns={[
         ['vehicle', 'Veículo', ({ camera }) => <Button type="tertiary" onClick={() => selectCamera(camera.id, 'live')}>{camera.device.name}</Button>],
         ['code', 'Câmera (terminal)', ({ camera }) => camera.deviceCode],
         ['status', 'Status', ({ camera }) => <StatusPill status={status[camera.deviceCode]} />],

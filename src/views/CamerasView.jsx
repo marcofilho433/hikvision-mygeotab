@@ -35,7 +35,7 @@ export function CamerasView() {
 
   return <Section id="hikv-cameras" title="Câmeras por ativo"
     description="A câmera de cada ativo vem da propriedade personalizada “ID Hikvision” do MyGeotab. Só aparecem ativos com esse campo preenchido e visíveis para o seu usuário.">
-    <Banner type="info" size="S" header="Como incluir uma câmera">
+    <Banner type="info" header="Como incluir uma câmera">
       Em Ativos, abra o veículo, preencha a propriedade “ID Hikvision” com o ID da câmera (ex.: 16173306957), salve e clique em Atualizar.
     </Banner>
     <ErrorBanner error={hat.error} onRetry={hat.reload} title="Falha ao consultar as câmeras na HAT-Cloud" />
