@@ -6,6 +6,7 @@ import { DataTable, ErrorBanner, FieldList, Section } from '../components/common
 import { ACCELEROMETER_FIELDS, ATTACH_TYPES, CATEGORIES, LEVELS, describeAlarm } from '../domain/alarms.js';
 import { formatBytes, formatDateTime, formatNumber, mapsLink, normalizePosition, recordDate, splitWindow, toHatUtc } from '../domain/format.js';
 import { describeFields } from '../domain/fields.js';
+import { alarmOnUnusedChannel, channelLabel } from '../domain/channels.js';
 import { useAddin, useAsync } from '../hooks.js';
 
 const RANGE_OPTIONS = ['Today', 'Yesterday', 'ThisWeek', 'LastWeek', 'Custom'];
@@ -130,10 +131,14 @@ export function EventsView() {
   const [categories, setCategories] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [showMap, setShowMap] = useState(false);
+  const [showUnused, setShowUnused] = useState(false);
   const window = useMemo(() => rangeToWindow(range), [range]);
   const result = useAsync(() => loadAlarms(proxy, selected.deviceCode, window), [selected.deviceCode, window.from.getTime(), window.to.getTime()]);
 
-  const rows = result.data?.rows || [];
+  const allRows = result.data?.rows || [];
+  // Alarmes de canais marcados como fora de uso (sem câmera física) ficam ocultos por padrão.
+  const hidden = allRows.filter((row) => alarmOnUnusedChannel(row.alarm, selected.channels));
+  const rows = showUnused ? allRows : allRows.filter((row) => !alarmOnUnusedChannel(row.alarm, selected.channels));
   const filtered = categories.length ? rows.filter((row) => categories.includes(row.meta.category)) : rows;
   const countBy = (category) => rows.filter((row) => row.meta.category === category).length;
   const present = Object.keys(CATEGORIES).filter((category) => countBy(category) > 0);
@@ -161,6 +166,10 @@ export function EventsView() {
       <SummaryTile title="Com foto/vídeo" isLoading={result.loading}>{rows.filter((row) => Number(row.alarm.attachCount) > 0).length}</SummaryTile>
     </Summaries>
     <ErrorBanner error={result.error} onRetry={result.reload} title="Falha ao consultar eventos" />
+    {hidden.length > 0 && <p className="hikv-muted">
+      {showUnused ? `${hidden.length} evento(s) de canais fora de uso incluídos.` : `${hidden.length} evento(s) de canais fora de uso ocultados (configuração na aba Câmeras).`}{' '}
+      <Button type="tertiary" onClick={() => setShowUnused((value) => !value)}>{showUnused ? 'Ocultar' : 'Mostrar'}</Button>
+    </p>}
     {showMap && <TrackMap height={340} label="Eventos no mapa" events={filtered.filter((row) => row.position).map((row) => ({
       position: row.position, label: `${row.meta.label} · ${formatDateTime(row.date)}`, color: CATEGORY_COLORS[row.meta.category]
     }))} />}
@@ -178,7 +187,7 @@ export function EventsView() {
           ['category', 'Categoria', (row) => <Pill type={CATEGORIES[row.meta.category]?.tone || 'default'}>{CATEGORIES[row.meta.category]?.short}</Pill>],
           ['level', 'Nível', (row) => LEVELS[row.alarm.level] || '—'],
           ['speed', 'Velocidade', (row) => formatNumber(row.alarm.speed ?? row.alarm.gpsData?.speed, 'km/h')],
-          ['channel', 'Canal', (row) => row.alarm.chanNo ? `CH${row.alarm.chanNo}` : '—'],
+          ['channel', 'Canal', (row) => row.alarm.chanNo ? channelLabel(selected.channels, row.alarm.chanNo) : '—'],
           ['attach', 'Anexos', (row) => Number(row.alarm.attachCount) > 0 ? <Pill type="info">{row.alarm.attachCount}</Pill> : '—'],
           ['fields', 'Campos', (row) => describeFields(row.alarm).length],
           ['where', 'Local', (row) => row.position ? <a href={mapsLink(row.position)} target="_blank" rel="noopener noreferrer">Ver</a> : '—']

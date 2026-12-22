@@ -5,20 +5,15 @@ import { TrackMap } from '../components/TrackMap.jsx';
 import { ErrorBanner, FieldList, Section } from '../components/common.jsx';
 import { formatDateTime, formatNumber, recordDate, relativeTime } from '../domain/format.js';
 import { useAddin, useAsync, usePolling } from '../hooks.js';
+import { videoChannels } from '../domain/channels.js';
 
 const STREAMS = [
   { id: '1', title: 'Secundário (economiza dados)', children: 'Secundário (economiza dados)' },
   { id: '0', title: 'Principal (alta resolução)', children: 'Principal (alta resolução)' }
 ];
 
-export function videoChannels(detail, pairing) {
-  const list = (detail?.deviceChannelList || []).filter((channel) => Number(channel.channelType) === 0);
-  const channels = list.length ? list : [{ channelNum: 1, channelName: 'CH1' }];
-  return channels.map((channel) => ({
-    number: Number(channel.channelNum),
-    name: pairing?.channels?.[channel.channelNum] || channel.channelName || `CH${channel.channelNum}`
-  }));
-}
+// Canais exibidos: só os marcados como em uso na aba Câmeras, com o nome configurado.
+export { videoChannels };
 
 export function LiveView() {
   const { proxy, selected, active, goToVehicle } = useAddin();

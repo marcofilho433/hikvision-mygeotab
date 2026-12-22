@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banner, EmptyState, Header, IconRotateClockwise, Select, Tabs, Waiting } from '@geotab/zenith';
 import { createProxyClient, DEFAULT_PROXY_URL } from './api/proxy.js';
-import { loadCameraDevices } from './api/geotab.js';
+import { applyChannelConfigs, loadCameraDevices, loadChannelConfigs, saveChannelConfig } from './api/geotab.js';
+import { normalizeChannelConfig } from './domain/channels.js';
 import { AddinContext } from './hooks.js';
 import { FleetView } from './views/FleetView.jsx';
 import { LiveView } from './views/LiveView.jsx';
@@ -53,8 +54,10 @@ export function App({ initialApi, initialState, register }) {
     try {
       const groupFilter = typeof nextState?.getGroupFilter === 'function' ? nextState.getGroupFilter() : [];
       const cameraList = await loadCameraDevices(nextApi, groupFilter);
+      // Falha ao ler a configuração de canais não impede o uso: todos os canais ficam em uso.
+      const configs = cameraList.length ? await loadChannelConfigs(nextApi).catch(() => new Map()) : new Map();
       if (request !== loadRef.current) return;
-      setCameras(cameraList);
+      setCameras(applyChannelConfigs(cameraList, configs));
     } catch (loadError) {
       if (request === loadRef.current) setError(loadError);
     } finally {
@@ -104,6 +107,13 @@ export function App({ initialApi, initialState, register }) {
       await proxy.refreshPairings();
     },
     goToVehicle,
+    saveChannels: async (cameraId, channels) => {
+      const camera = cameras.find((item) => item.id === cameraId);
+      if (!camera) throw new Error('Câmera não encontrada no filtro atual.');
+      const id = await saveChannelConfig(api, camera, channels);
+      const normalized = normalizeChannelConfig(channels);
+      setCameras((list) => list.map((item) => (item.id === cameraId ? { ...item, channels: normalized, channelConfigId: id } : item)));
+    },
     userName: null
   }), [api, addinState, proxy, active, cameras, selected, refreshToken, loadCatalog, goToVehicle]);
 

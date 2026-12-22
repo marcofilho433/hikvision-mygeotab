@@ -193,3 +193,9 @@
 @media (prefers-reduced-motion: reduce) {
   .hikv-app *, .hikv-app *::before, .hikv-app *::after { transition: none !important; animation: none !important; }
 }
+
+/* Edição de canais por câmera */
+.hikv-channel-table { width: 100%; border-collapse: collapse; }
+.hikv-channel-table th { text-align: left; font-weight: 600; padding: 8px; border-bottom: 1px solid #c0ccd8; }
+.hikv-channel-table td { padding: 8px; border-bottom: 1px solid #e3e8ee; vertical-align: middle; }
+.hikv-channel-table td:last-child { width: 50%; }

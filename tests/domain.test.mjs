@@ -98,3 +98,21 @@ test('vídeo do evento: janela no fuso do dispositivo, canal com codificação e
   assert.equal(batches[0].chEncodingList.length, 4);
   assert.equal(batches[1].chEncodingList, undefined);
 });
+
+test('canais: em uso por padrão, nomes, filtro de canais e alarmes de canal fora de uso', async () => {
+  const { normalizeChannelConfig, cameraChannels, videoChannels, alarmOnUnusedChannel, channelLabel } = await import('../src/domain/channels.js');
+  const detail = { deviceChannelList: [1, 2, 3, 4, 5].map((n) => ({ channelNum: n, channelName: `CH${n}`, channelType: 0 })).concat({ channelNum: 9, channelType: 1 }) };
+  assert.deepEqual(videoChannels(detail, { channels: {} }).map((c) => c.number), [1, 2, 3, 4, 5]);
+  const config = normalizeChannelConfig({ 1: { name: ' Frontal ', inUse: true }, 2: 'Cabine', 3: { inUse: false }, 4: { inUse: false }, 5: { inUse: false }, 99: { name: 'x' } });
+  assert.deepEqual(config[1], { name: 'Frontal', inUse: true });
+  assert.deepEqual(config[2], { name: 'Cabine', inUse: true });
+  assert.equal(config[99], undefined);
+  assert.deepEqual(videoChannels(detail, { channels: config }).map((c) => `${c.number}:${c.name}`), ['1:Frontal', '2:Cabine']);
+  assert.equal(cameraChannels(detail, config).length, 5);
+  assert.equal(channelLabel(config, 3), 'CH3');
+  assert.equal(alarmOnUnusedChannel({ chanNo: 3 }, config), true);
+  assert.equal(alarmOnUnusedChannel({ chanNo: 1 }, config), false);
+  assert.equal(alarmOnUnusedChannel({ chanNo: 0 }, config), false);
+  assert.equal(alarmOnUnusedChannel({}, config), false);
+  assert.equal(normalizeChannelConfig({ 1: { name: 'x'.repeat(60) } })[1].name.length, 40);
+});

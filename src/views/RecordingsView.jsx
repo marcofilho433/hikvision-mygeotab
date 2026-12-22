@@ -5,7 +5,7 @@ import { DataTable, ErrorBanner, Section } from '../components/common.jsx';
 import { DOWNLOAD_STATUS } from '../domain/fields.js';
 import { formatBytes, formatDateTime, isoDay, parseHatTime } from '../domain/format.js';
 import { runSequential, useAddin, useAsync, usePolling } from '../hooks.js';
-import { videoChannels } from './LiveView.jsx';
+import { channelLabel, videoChannels } from '../domain/channels.js';
 
 const RANGE_OPTIONS = ['Today', 'Yesterday', 'Custom'];
 const STORAGE = [
@@ -72,6 +72,11 @@ export function RecordingsView() {
   const detail = useAsync(() => proxy.call('device.detail', { deviceCode: code }), [code]);
   const timeZone = Number(detail.data?.timeZone ?? -3);
   const channels = videoChannels(detail.data, selected);
+  const channelKey = channels.map((item) => item.number).join(',');
+  // Canal 1 pode estar fora de uso: cai para o primeiro canal em uso.
+  useEffect(() => {
+    if (channels.length && !channels.some((item) => String(item.number) === channel)) setChannel(String(channels[0].number));
+  }, [channelKey]);
   const day = isoDay(range.from);
   const list = useAsync(() => proxy.call('video.list', {
     deviceCode: code, startTime: `${day} 00:00:00`, endTime: `${day} 23:59:59`, channelNo: Number(channel), streamType: 0, storeType: Number(storage)
@@ -143,15 +148,15 @@ export function RecordingsView() {
     <Section id="hikv-timeline" title={`Linha do tempo · ${day.split('-').reverse().join('/')}`}>
       <Timeline day={day} segments={segments} timeZone={timeZone} current={current} onPick={(segment) => setCurrent(segment.id)} />
     </Section>
-    {playing && <Section id="hikv-playback" title={`Reprodução · canal ${playing.channelNo} · ${playing.startTime.slice(11)}–${playing.endTime.slice(11)}`}
+    {playing && <Section id="hikv-playback" title={`Reprodução · ${channelLabel(selected.channels, playing.channelNo)} · ${playing.startTime.slice(11)}–${playing.endTime.slice(11)}`}
       actions={<Button type="secondary" onClick={() => createDownload(playing)}>Baixar este trecho</Button>}>
-      <HlsPlayer key={playing.id} label={`Gravação canal ${playing.channelNo}`} live={false} maxSeconds={1800} requestUrl={requestPlayback} active={active} />
+      <HlsPlayer key={playing.id} label={`Gravação ${channelLabel(selected.channels, playing.channelNo)}`} live={false} maxSeconds={1800} requestUrl={requestPlayback} active={active} />
     </Section>}
     <Section id="hikv-recordings" title="Arquivos gravados" description={`${segments.length} trecho(s) encontrado(s).`}>
       <DataTable rows={segments} isLoading={list.loading} empty="Nenhuma gravação neste dia/canal." active={current || undefined} onClick={(id) => setCurrent(id || null)} columns={[
         ['start', 'Início', (segment) => segment.startTime],
         ['end', 'Fim', (segment) => segment.endTime],
-        ['channel', 'Canal', (segment) => `CH${segment.channelNo}`],
+        ['channel', 'Canal', (segment) => channelLabel(selected.channels, segment.channelNo)],
         ['media', 'Conteúdo', (segment) => MEDIA[segment.mediaType] || '—'],
         ['stream', 'Fluxo', (segment) => (Number(segment.streamType) === 2 ? 'Secundário' : 'Principal')],
         ['store', 'Armazenamento', (segment) => (Number(segment.storeType) === 2 ? 'Recuperação' : 'Principal')],
@@ -168,7 +173,7 @@ export function RecordingsView() {
       {tasks.length === 0 ? <p className="hikv-muted">Nenhum download solicitado para esta câmera.</p>
         : <DataTable rows={tasks.map((task) => ({ ...task, id: task.taskId }))} columns={[
           ['created', 'Solicitado em', (task) => formatDateTime(new Date(task.createdAt))],
-          ['window', 'Trecho', (task) => `CH${task.channelNo} · ${task.startTime} – ${task.endTime.slice(11)}`],
+          ['window', 'Trecho', (task) => `${channelLabel(selected.channels, task.channelNo)} · ${task.startTime} – ${task.endTime.slice(11)}`],
           ['status', 'Status', (task) => {
             const meta = DOWNLOAD_STATUS[task.downloadStatus] || { label: 'Desconhecido', tone: 'default' };
             return <Pill type={meta.tone}>{meta.label}</Pill>;
