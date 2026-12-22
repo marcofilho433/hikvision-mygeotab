@@ -2,22 +2,16 @@
   "name": "HikvisionVideotelemetria",
   "supportEmail": "marco.rodrigues@global5.com.br",
   "version": "1.0.0",
-  "defaultLanguage": "pt-BR",
   "items": [
     {
-      "page": "hikvisionVideotelemetria",
-      "title": {
-        "en": "Hikvision cameras",
-        "pt-BR": "Câmeras Hikvision"
-      },
+      "url": "https://marcofilho433.github.io/hikvision-mygeotab/index.html",
+      "path": "ActivityLink/",
+      "category": "SafetyId",
       "menuName": {
         "en": "Hikvision cameras",
         "pt-BR": "Câmeras Hikvision"
       },
-      "path": "ActivityLink/",
-      "category": "SafetyId",
-      "url": "https://marcofilho433.github.io/hikvision-mygeotab/index.html",
-      "icon": "https://marcofilho433.github.io/hikvision-mygeotab/icon.svg"
+      "svgIcon": "https://marcofilho433.github.io/hikvision-mygeotab/icon.svg"
     }
   ],
   "isSigned": false
