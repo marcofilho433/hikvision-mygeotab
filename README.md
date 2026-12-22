@@ -14,6 +14,30 @@ Add-in MyGeotab de videotelemetria e telemetria para câmeras Hikvision conectad
 | Equipamento e dados | Modelo, firmware, canais, fuso, veículo HAT, faces no equipamento, motoristas HAT, consumo de dados móveis | `device/list`, `device/detail`, `car/query`, `queryFaceInfo`, `driver/page`, `queryDayFlow`, `queryMonthFlow`, `flow/detail` |
 | Vínculos | Associação câmera ↔ veículo MyGeotab (sugestão por placa) e nomes de canais | `device/list` + `AddInData` |
 
+## Isolamento de câmeras por cliente: parâmetro "ID Hikvision" (obrigatório)
+
+A primeira versão do add-in listava todas as câmeras presentes na conta da API Hikvision (HAT-Cloud). Como a conta é compartilhada, clientes sem câmeras próprias conseguiam ver câmeras de outros clientes.
+
+Para mitigar isso existe a propriedade personalizada de ativo **`ID Hikvision`** no MyGeotab, que recebe em texto (string) o ID da câmera (`deviceCode`/`terminalID` da HAT-Cloud, ex.: `16173306957`).
+
+Regras:
+
+1. Sempre que o add-in for carregado (e a cada `focus`/troca de filtro), ler os ativos (`Device`) da base que possuem `ID Hikvision` preenchido.
+2. Carregar no add-in **somente** os ativos com ID de câmera Hikvision presente. Ativos sem o parâmetro, e câmeras da HAT-Cloud que não estejam no `ID Hikvision` de algum ativo visível ao usuário, **não devem aparecer** em nenhuma aba (frota, ao vivo, eventos, trajeto, gravações, equipamento, vínculos).
+3. A lista completa da conta HAT-Cloud (`/v2/device/list/`) nunca é exibida ao usuário; quando usada, é filtrada pelos IDs dos ativos.
+4. O proxy aplica a mesma regra no servidor: operação de câmera só é autorizada se o `deviceCode` estiver no `ID Hikvision` de um ativo visível para a sessão MyGeotab que fez a chamada. Filtrar só no frontend não basta.
+
+Leitura no MyGeotab API:
+
+```json
+{"method": "Get", "params": {"typeName": "Device", "search": {"fromDate": "<agora UTC>"},
+  "propertySelector": {"fields": ["id", "name", "licensePlate", "groups", "customProperties"]}}}
+```
+
+Em cada `Device`, procurar em `customProperties[]` o item cujo `property.name` é `ID Hikvision` (tipo `String`) e usar `value` (com `trim`). Item sem `value` = ativo sem câmera. Na base `logos_interna` a propriedade tem id `aErosOoqkxUWujoTf3KyrwQ` (conjunto `aBNVJBZSv_keV5oRe3KSPSQ`); localize pelo nome, pois o id muda entre bases.
+
+O parâmetro `ID Hikvision` é a fonte de verdade do vínculo câmera ↔ veículo; o cadastro manual em `AddInData` (aba Vínculos da v1.0) não deve liberar câmeras que não estejam no parâmetro.
+
 ## Arquitetura e segurança
 
 - **Frontend** (este repositório, GitHub Pages): React 19 + `@geotab/zenith`, hls.js e Leaflet (tiles OpenStreetMap). Não contém credenciais da HAT-Cloud; o build falha se encontrar termos de segredo no bundle.
