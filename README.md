@@ -8,7 +8,7 @@ Add-in MyGeotab de videotelemetria e telemetria para câmeras Hikvision conectad
 | --- | --- | --- |
 | Frota | Status das câmeras dos ativos com `ID Hikvision`, último GPS, velocidade, ignição, satélites, sinal 4G, comunicação do GO | `device/status`, `gps/latest` |
 | Ao vivo | Vídeo HLS por canal (principal/secundário), captura de foto, telemetria em tempo real, mensagem de texto/voz ao motorista | `device/preview`, `device/capture`, `gps/latest`, `device/sendText` |
-| Eventos | Alarmes ADAS, DMS, condução (acelerômetro), ponto cego, emergência, cercas, sensores; evidências (foto/vídeo), GPS do evento, mapa | `alarm/list`, `alarm/attach`, `alarm/attach/resend` |
+| Eventos | Alarmes ADAS, DMS, condução (acelerômetro), ponto cego, emergência, cercas, sensores; evidências (foto/vídeo), **vídeo do evento em todos os canais** (gravação do cartão de 15 s antes a 15 s depois, playback multicanal sob demanda), GPS do evento, mapa | `alarm/list`, `alarm/attach`, `alarm/attach/resend`, `device/videoList`, `device/videoReplayBatchChannel` |
 | Trajeto e telemetria | Trajeto GNSS, sobreposição de eventos, gráficos de velocidade/altitude/sinal, exportação CSV de todos os campos | `gps/list`, `alarm/list` |
 | Gravações | Linha do tempo do cartão, reprodução HLS, download de trechos | `video/list`, `device/playback`, `video/download/*` |
 | Equipamento e dados | Modelo, firmware, canais, fuso, veículo HAT, faces no equipamento, consumo de dados móveis | `device/list` (filtrada), `device/detail`, `car/query`, `queryFaceInfo`, `queryDayFlow`, `queryMonthFlow`, `flow/detail` |
