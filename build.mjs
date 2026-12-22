@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
 await build({
   entryPoints: ['src/main.jsx'], bundle: true, minify: true, format: 'iife', target: ['es2020'],
   outdir: out, entryNames: 'main', jsx: 'automatic', legalComments: 'none',
-  define: { 'process.env.NODE_ENV': '"production"' },
+  define: { 'process.env.NODE_ENV': '"production"', __ADDIN_VERSION__: JSON.stringify(version) },
   loader: { '.css': 'css', '.woff': 'dataurl', '.woff2': 'dataurl', '.otf': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' }
 });
 if (!fs.existsSync(path.join(out, 'main.js')) || !fs.existsSync(path.join(out, 'main.css'))) throw new Error('Bundle incompleto');
