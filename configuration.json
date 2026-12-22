@@ -1,7 +1,7 @@
 {
   "name": "HikvisionVideotelemetria",
   "supportEmail": "marco.rodrigues@global5.com.br",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "items": [
     {
       "url": "https://marcofilho433.github.io/hikvision-mygeotab/index.html",
