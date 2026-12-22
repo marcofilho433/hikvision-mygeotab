@@ -1,6 +1,6 @@
 {
   "name": "hikvision-videotelemetria",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Add-in MyGeotab de videotelemetria e telemetria para câmeras Hikvision (HAT-Cloud).",
