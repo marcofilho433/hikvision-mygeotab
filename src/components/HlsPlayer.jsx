@@ -5,7 +5,7 @@ import { Banner, Button, IconPlay, IconVideo, TextIconButton, Waiting } from '@g
 // Player HLS. A URL da HAT-Cloud vale 60 s e só pode ser usada uma vez: ela é pedida apenas no
 // clique em reproduzir e nunca reutilizada. A reprodução para sozinha após `maxSeconds` para
 // economizar o plano de dados do equipamento.
-export function HlsPlayer({ label, requestUrl, maxSeconds = 300, live = true, onError, compact = false, active = true }) {
+export function HlsPlayer({ label, requestUrl, maxSeconds = 300, live = true, onError, compact = false, active = true, startToken = 0 }) {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const timerRef = useRef(null);
@@ -76,6 +76,11 @@ export function HlsPlayer({ label, requestUrl, maxSeconds = 300, live = true, on
       onError?.(error?.message);
     }
   }, [live, maxSeconds, onError, requestUrl, stop]);
+
+  // Permite iniciar vários players juntos (ex.: todos os canais de um evento) a partir de um único clique.
+  const startRef = useRef(start);
+  startRef.current = start;
+  useEffect(() => { if (startToken) startRef.current(); }, [startToken]);
 
   const playing = status === 'playing';
   return <figure className={`hikv-player${compact ? ' hikv-player--compact' : ''}`} aria-label={label}>

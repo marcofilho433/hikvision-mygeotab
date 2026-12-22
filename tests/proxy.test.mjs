@@ -49,6 +49,19 @@ test('operações montam parâmetros de negócio esperados pela HAT-Cloud', () =
   assert.equal(alarms.query.pageSize, '100');
 });
 
+test('playback multicanal do evento: até 4 canais, HLS e codificação por canal validada', () => {
+  const base = { deviceCode: DEVICE, startTime: '2026-12-22 09:30:00', endTime: '2026-12-22 09:30:30' };
+  const enc = { audioEncoderType: 7, audioNum: 1, audioSamplingRate: 0, audioBitWidth: 1, videoEncoderType: 98 };
+  const batch = resolveOperation('playback.batch', { ...base, channelNoList: [1, 2], chEncodingList: [{ channelNo: 1, ...enc }, { channelNo: 2, ...enc }] });
+  assert.equal(batch.query.channelNoList, '[1,2]');
+  assert.equal(batch.query.streamProtocol, '2');
+  assert.deepEqual(JSON.parse(batch.query.chEncodingList)[1], { channelNo: 2, ...enc });
+  assert.equal(resolveOperation('playback.batch', { ...base, channelNoList: [3] }).query.chEncodingList, undefined);
+  assert.throws(() => resolveOperation('playback.batch', { ...base, channelNoList: [1, 2, 3, 4, 5] }), /até 4/);
+  assert.throws(() => resolveOperation('playback.batch', { ...base, channelNoList: [1], chEncodingList: [{ channelNo: 2, ...enc }] }), /fora de channelNoList/);
+  assert.throws(() => resolveOperation('playback.batch', { ...base, endTime: '2026-12-24 09:30:30', channelNoList: [1] }), /dia/);
+});
+
 test('origens: GitHub Pages e domínios geotab.com', () => {
   assert.ok(isOriginAllowed('https://my.geotab.com', []));
   assert.ok(isOriginAllowed('https://my1234.geotab.com', []));

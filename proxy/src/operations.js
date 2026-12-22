@@ -67,6 +67,20 @@ function channelList(value, name = 'channelNoList') {
   return JSON.stringify(list.map((channel) => Number(int(channel, 'canal', 0, 32))));
 }
 
+// Lista de codificação por canal exigida pelo playback multicanal quando videoList traz avEncoding.
+function channelEncodings(value, channels) {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (!Array.isArray(value) || value.length > channels.length) fail('chEncodingList inválido');
+  const fields = ['audioEncoderType', 'audioNum', 'audioSamplingRate', 'audioBitWidth', 'videoEncoderType'];
+  return JSON.stringify(value.map((item) => {
+    const channelNo = Number(int(item?.channelNo, 'channelNo', 0, 32));
+    if (!channels.includes(channelNo)) fail('chEncodingList contém canal fora de channelNoList');
+    const entry = { channelNo };
+    for (const field of fields) entry[field] = Number(int(item[field], field, 0, 255));
+    return entry;
+  }));
+}
+
 function avEncoding(params) {
   const fields = ['audioEncoderType', 'audioNum', 'audioSamplingRate', 'audioBitWidth', 'videoEncoderType'];
   const result = {};
@@ -193,6 +207,20 @@ export const OPERATIONS = {
       storeType: int(p.storeType, 'storeType', 0, 2, 1),
       streamProtocol: '2', ...avEncoding(p)
     })
+  },
+  'playback.batch': {
+    scope: 'device', kind: 'action', method: 'GET', path: '/v2/device/videoReplayBatchChannel',
+    build: (p) => {
+      const channels = JSON.parse(channelList(p.channelNoList));
+      if (channels.length > 4) fail('playback multicanal aceita até 4 canais por vez');
+      const encodings = channelEncodings(p.chEncodingList, channels);
+      return {
+        deviceCode: deviceCode(p.deviceCode), ...period(p, 1), channelNoList: JSON.stringify(channels),
+        streamType: int(p.streamType, 'streamType', 0, 1, 1),
+        storeType: int(p.storeType, 'storeType', 0, 2, 0),
+        streamProtocol: '2', ...(encodings ? { chEncodingList: encodings } : {})
+      };
+    }
   },
   capture: {
     scope: 'device', kind: 'action', method: 'GET', path: '/v2/device/capture', timeoutMs: 35_000,

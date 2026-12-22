@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Banner, Button, Card, DateRange, Dropdown, GET_TODAY_OPTION, Pill, Summaries, SummaryTile, SummaryTileType, Waiting } from '@geotab/zenith';
+import { EventVideo } from '../components/EventVideo.jsx';
 import { TrackMap } from '../components/TrackMap.jsx';
 import { DataTable, ErrorBanner, FieldList, Section } from '../components/common.jsx';
 import { ACCELEROMETER_FIELDS, ATTACH_TYPES, CATEGORIES, LEVELS, describeAlarm } from '../domain/alarms.js';
@@ -96,9 +97,11 @@ function EventDetail({ row, onClose }) {
   return <Card title={`${meta.label} · ${formatDateTime(date)}`} size="XL" fullWidth autoHeight scrollableContent={false}
     secondary={<Button type="tertiary" onClick={onClose}>Fechar</Button>}>
     <Card.Content>
+      <h3 className="hikv-subtitle">Vídeo do evento (todos os canais)</h3>
+      <EventVideo date={date} />
       <div className="hikv-columns">
         <div className="hikv-stack">
-          <h3 className="hikv-subtitle">Evidências</h3>
+          <h3 className="hikv-subtitle">Evidências anexadas ao evento</h3>
           <Attachments row={row} />
           {accelerometer.length > 0 && <>
             <h3 className="hikv-subtitle">Acelerômetro</h3>
@@ -181,6 +184,6 @@ export function EventsView() {
           ['where', 'Local', (row) => row.position ? <a href={mapsLink(row.position)} target="_blank" rel="noopener noreferrer">Ver</a> : '—']
         ]} />
     </Section>
-    {active && <EventDetail row={active} onClose={() => setActiveId(null)} />}
+    {active && <EventDetail key={active.id} row={active} onClose={() => setActiveId(null)} />}
   </>;
 }

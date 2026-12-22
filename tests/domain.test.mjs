@@ -80,3 +80,21 @@ test('ID Hikvision: lê a propriedade personalizada do ativo', async () => {
   assert.deepEqual(search.search, { fromDate: '2026-12-22T00:00:00.000Z', groups: [{ id: 'g1' }] });
   assert.ok(search.propertySelector.fields.includes('customProperties'));
 });
+
+test('vídeo do evento: janela no fuso do dispositivo, canal com codificação e lotes de até 4', async () => {
+  const { eventVideoWindow, channelRecording, playbackBatches } = await import('../src/domain/eventVideo.js');
+  const when = new Date('2026-12-22T12:30:24Z');
+  assert.deepEqual(eventVideoWindow(when, -3, Date.parse('2027-01-01')), { startTime: '2026-12-22 09:30:09', endTime: '2026-12-22 09:30:39' });
+  assert.equal(eventVideoWindow(when, -3, Date.parse('2026-12-22T12:30:30Z')).endTime, '2026-12-22 09:30:30');
+  const enc = { audioEncoderType: 7, audioNum: 1, audioSamplingRate: 0, audioBitWidth: 1, videoEncoderType: 98 };
+  const ch = (number) => ({ number, name: `CH${number}` });
+  const rec = channelRecording(ch(1), [{ mediaType: 1 }, { mediaType: 0, streamType: 0, storeType: 1, avEncoding: enc }]);
+  assert.deepEqual(rec, { channel: ch(1), streamType: 0, storeType: 1, encoding: { channelNo: 1, ...enc } });
+  assert.equal(channelRecording(ch(2), []), null);
+  assert.equal(channelRecording(ch(2), [{ mediaType: 2, streamType: 2, storeType: 1 }]).encoding, null);
+  const many = [1, 2, 3, 4, 5].map((n) => ({ channel: ch(n), streamType: 0, storeType: 1, encoding: n === 5 ? null : { channelNo: n, ...enc } }));
+  const batches = playbackBatches(many);
+  assert.deepEqual(batches.map((b) => b.channelNoList), [[1, 2, 3, 4], [5]]);
+  assert.equal(batches[0].chEncodingList.length, 4);
+  assert.equal(batches[1].chEncodingList, undefined);
+});
