@@ -12,7 +12,7 @@ Add-in MyGeotab de videotelemetria e telemetria para câmeras Hikvision conectad
 | Trajeto e telemetria | Trajeto GNSS, sobreposição de eventos, gráficos de velocidade/altitude/sinal, exportação CSV de todos os campos | `gps/list`, `alarm/list` |
 | Gravações | Linha do tempo do cartão, reprodução HLS, download de trechos | `video/list`, `device/playback`, `video/download/*` |
 | Equipamento e dados | Modelo, firmware, canais, fuso, veículo HAT, faces no equipamento, consumo de dados móveis | `device/list` (filtrada), `device/detail`, `car/query`, `queryFaceInfo`, `queryDayFlow`, `queryMonthFlow`, `flow/detail` |
-| Câmeras | Ativos com `ID Hikvision`, presença na HAT-Cloud, status, modelo e firmware (somente leitura) | `device/list` (filtrada) + `Device.customProperties` |
+| Câmeras | Ativos com `ID Hikvision`, presença na HAT-Cloud, status, modelo e firmware; **configuração de canais por câmera** (canais em uso + nome de cada canal, salva em AddInData `type = hikChannels` com os grupos do ativo). Canais fora de uso somem de Ao vivo, Gravações e Vídeo do evento, e seus alarmes (ex.: perda de sinal de vídeo) ficam ocultos em Eventos | `device/list` (filtrada) + `device/query` + `Device.customProperties` + `AddInData` |
 
 ## Isolamento de câmeras por cliente: parâmetro "ID Hikvision" (obrigatório)
 
