@@ -1,0 +1,15 @@
+# Proxy de assinatura HAT-Cloud do add-in Hikvision para MyGeotab.
+# Segredos (nunca versionar): npx wrangler secret put HAT_ACCESS_KEY / HAT_ACCESS_SECRET --config proxy/wrangler.toml
+name = "hikvision-mygeotab-proxy"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+HAT_ENDPOINT = "https://us-api.hat-cloud.com:14021"
+ALLOWED_DATABASES = "logos_interna"
+ALLOWED_ORIGINS = "https://marcofilho433.github.io"
+ADDIN_DATA_ID = "akFVAfnO2VVgmW2isej8doA"
+
+[observability]
+enabled = true

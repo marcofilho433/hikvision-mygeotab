@@ -1,0 +1,24 @@
+{
+  "name": "HikvisionVideotelemetria",
+  "supportEmail": "marco.rodrigues@global5.com.br",
+  "version": "__VERSION__",
+  "defaultLanguage": "pt-BR",
+  "items": [
+    {
+      "page": "hikvisionVideotelemetria",
+      "title": {
+        "en": "Hikvision cameras",
+        "pt-BR": "Câmeras Hikvision"
+      },
+      "menuName": {
+        "en": "Hikvision cameras",
+        "pt-BR": "Câmeras Hikvision"
+      },
+      "path": "ActivityLink/",
+      "category": "SafetyId",
+      "url": "__BASE_URL__index.html",
+      "icon": "__BASE_URL__icon.svg"
+    }
+  ],
+  "isSigned": false
+}

@@ -1,0 +1,195 @@
+@import "@geotab/zenith/dist/index.css";
+
+/* Layout do add-in: tokens e componentes vêm do Zenith; aqui só a composição. */
+.hikv-app {
+  --hikv-gap: 16px;
+  --hikv-radius: 8px;
+  --hikv-border: var(--borders-general, #d9dee5);
+  --hikv-muted: var(--text-secondary, #5b6573);
+  --hikv-surface: var(--backgrounds-main, #fff);
+  --hikv-surface-alt: var(--backgrounds-content-1, #f5f7fa);
+  --hikv-accent: var(--brand-primary, #0078d3);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--hikv-surface-alt);
+  color: var(--text-primary, #1f2833);
+  font-family: var(--main-font, Roboto, "Segoe UI", sans-serif);
+  font-size: 14px;
+}
+
+.hikv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hikv-gap);
+  padding: 8px 24px 12px;
+}
+
+.hikv-toolbar__summary { margin: 0; color: var(--hikv-muted); }
+.hikv-toolbar__camera { min-width: 280px; max-width: 420px; flex: 0 1 420px; }
+
+.hikv-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hikv-gap);
+  padding: var(--hikv-gap) 24px 32px;
+}
+
+.hikv-loading { display: grid; place-items: center; min-height: 240px; }
+
+.hikv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--hikv-gap);
+  background: var(--hikv-surface);
+  border: 1px solid var(--hikv-border);
+  border-radius: var(--hikv-radius);
+  min-width: 0;
+}
+
+.hikv-section__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hikv-section__title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.hikv-section__description { margin: 4px 0 0; color: var(--hikv-muted); max-width: 80ch; }
+.hikv-section__actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+
+.hikv-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.hikv-filters > * { min-width: 200px; }
+.hikv-select-inline { min-width: 180px; }
+.hikv-inline-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.hikv-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--hikv-gap); align-items: start; }
+.hikv-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hikv-grid { display: grid; gap: var(--hikv-gap); }
+.hikv-grid--players { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+.hikv-channel { min-width: 0; }
+
+.hikv-muted { margin: 0; color: var(--hikv-muted); font-size: 13px; }
+.hikv-subtitle { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+
+.hikv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.hikv-kpis > * { padding: 8px 12px; border-radius: var(--hikv-radius); background: var(--hikv-surface-alt); }
+
+.hikv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.hikv-fields {
+  display: grid;
+  grid-template-columns: repeat(var(--hikv-field-columns, 2), minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+.hikv-fields__item { min-width: 0; padding-bottom: 6px; border-bottom: 1px solid var(--hikv-border); }
+.hikv-fields__item dt { color: var(--hikv-muted); font-size: 12px; }
+.hikv-fields__item dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+
+.hikv-details summary { cursor: pointer; color: var(--hikv-accent); padding: 4px 0; }
+.hikv-details[open] summary { margin-bottom: 8px; }
+
+.hikv-map {
+  width: 100%;
+  min-height: 240px;
+  border-radius: var(--hikv-radius);
+  border: 1px solid var(--hikv-border);
+  overflow: hidden;
+  z-index: 0;
+}
+
+.hikv-chart { position: relative; min-height: 260px; min-width: 0; }
+
+.hikv-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.hikv-gallery img, .hikv-gallery video { width: 100%; border-radius: 6px; background: #000; display: block; }
+.hikv-gallery figure { margin: 0; }
+.hikv-gallery figcaption { font-size: 12px; color: var(--hikv-muted); margin-top: 4px; }
+
+.hikv-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+
+.hikv-message { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.hikv-message > :first-child { flex: 1 1 260px; }
+
+/* Player de vídeo HLS */
+.hikv-player { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.hikv-player__stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0b0f14;
+  border-radius: var(--hikv-radius);
+  overflow: hidden;
+}
+.hikv-player__video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.hikv-player__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  color: #fff;
+  background: rgba(11, 15, 20, 0.55);
+}
+.hikv-player__overlay--idle { background: rgba(11, 15, 20, 0.8); }
+.hikv-player__live {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #c62828;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hikv-player__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.hikv-player--compact .hikv-player__bar { font-size: 12px; }
+
+/* Linha do tempo de gravações (24 h) */
+.hikv-timeline {
+  position: relative;
+  height: 48px;
+  margin-top: 16px;
+  border-radius: 6px;
+  background: var(--hikv-surface-alt);
+  border: 1px solid var(--hikv-border);
+}
+.hikv-timeline__tick {
+  position: absolute;
+  top: -18px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--hikv-muted);
+}
+.hikv-timeline__tick::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  height: 48px;
+  border-left: 1px dashed var(--hikv-border);
+}
+.hikv-timeline__segment {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  min-width: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--hikv-accent);
+  opacity: 0.75;
+  cursor: pointer;
+}
+.hikv-timeline__segment:hover, .hikv-timeline__segment:focus-visible { opacity: 1; outline: 2px solid #1f2833; outline-offset: 1px; }
+.hikv-timeline__segment.is-backup { background: #7b5ea7; }
+.hikv-timeline__segment.is-active { opacity: 1; background: #c62828; }
+
+@media (max-width: 720px) {
+  .hikv-toolbar, .hikv-content { padding-left: 12px; padding-right: 12px; }
+  .hikv-fields { grid-template-columns: minmax(0, 1fr); }
+  .hikv-toolbar__camera { min-width: 0; flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hikv-app *, .hikv-app *::before, .hikv-app *::after { transition: none !important; animation: none !important; }
+}

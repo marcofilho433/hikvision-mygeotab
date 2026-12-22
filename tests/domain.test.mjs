@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { describeAlarm, ALARM_TYPES, CATEGORIES } from '../src/domain/alarms.js';
+import { describeFields, fieldLabel } from '../src/domain/fields.js';
+import {
+  formatBytes, normalizePosition, parseHatTime, recordDate, splitWindow, summarizeTrack, toHatDeviceTime, toHatUtc
+} from '../src/domain/format.js';
+
+test('datas HAT: UTC, fuso do dispositivo e formatos curtos', () => {
+  const date = new Date(Date.UTC(2026, 11, 22, 15, 4, 5));
+  assert.equal(toHatUtc(date), '2026-12-22 15:04:05');
+  assert.equal(toHatDeviceTime(date, -3), '2026-12-22 12:04:05');
+  assert.equal(parseHatTime('2026-12-22 12:04:05', -3).toISOString(), date.toISOString());
+  assert.equal(parseHatTime('26-12-22-15-04-05').toISOString(), date.toISOString());
+  assert.equal(parseHatTime('261222150405').toISOString(), date.toISOString());
+  assert.equal(parseHatTime('inválido'), null);
+  // utcTime prevalece sobre o horário local do dispositivo
+  assert.equal(recordDate({ utcTime: '2026-12-22 15:04:05', time: '2026-12-22 12:04:05', timeZone: -3 }).toISOString(), date.toISOString());
+  assert.equal(recordDate({ collectTime: '2026-12-22 12:04:05', timeZone: -3 }).toISOString(), date.toISOString());
+});
+
+test('posição: hemisfério S/W prevalece sobre o sinal (dado real da câmera de teste)', () => {
+  assert.deepEqual(normalizePosition({ latitude: 25.39, longitude: 49.24, divisionNS: 'S', divisionEW: 'W' }), { latitude: -25.39, longitude: -49.24 });
+  assert.deepEqual(normalizePosition({ latitude: -25.39, longitude: -49.24 }), { latitude: -25.39, longitude: -49.24 });
+  assert.equal(normalizePosition({ latitude: 0, longitude: 0 }), null);
+  assert.equal(normalizePosition({ latitude: 'x', longitude: 1 }), null);
+});
+
+test('janelas respeitam o limite de período da API', () => {
+  const from = new Date(Date.UTC(2026, 0, 1));
+  const to = new Date(Date.UTC(2026, 0, 20));
+  const windows = splitWindow(from, to, 7 * 86_400_000);
+  assert.equal(windows.length, 3);
+  for (const [start, end] of windows) assert.ok(end - start <= 7 * 86_400_000);
+  assert.equal(windows[0][0].getTime(), from.getTime());
+  assert.equal(windows.at(-1)[1].getTime(), to.getTime() - 1000);
+});
+
+test('resumo de trajeto descarta saltos e calcula velocidades', () => {
+  const summary = summarizeTrack([
+    { latitude: -25.39, longitude: -49.24, speed: 0, accStatus: 1, totalMileage: 100 },
+    { latitude: -25.40, longitude: -49.24, speed: 40, accStatus: 1, totalMileage: 101 },
+    { latitude: -20, longitude: -40, speed: 60, accStatus: 0, totalMileage: 102 }
+  ]);
+  assert.equal(summary.points, 3);
+  assert.ok(summary.distanceKm > 1 && summary.distanceKm < 1.2);
+  assert.equal(summary.maxSpeed, 60);
+  assert.equal(summary.avgMovingSpeed, 50);
+  assert.equal(summary.odometerKm, 2);
+});
+
+test('alarmes: catálogo traduzido e fallback para tipos desconhecidos', () => {
+  assert.equal(describeAlarm({ type: -30, subType: 21 }).label, 'Perda de sinal de vídeo');
+  assert.equal(describeAlarm({ type: 100, subType: 21 }).category, 'adas');
+  const unknown = describeAlarm({ type: 999, subType: 1 });
+  assert.equal(unknown.category, 'other');
+  for (const [key, value] of ALARM_TYPES) assert.ok(CATEGORIES[value.category], `categoria inválida em ${key}`);
+});
+
+test('campos: rótulos pt-BR, ocultos e desconhecidos preservados', () => {
+  const fields = describeFields({ speed: 42, novoCampo: 'x', vazio: '' });
+  const keys = fields.map(([, , key]) => key);
+  assert.ok(keys.includes('speed'));
+  assert.ok(keys.includes('novoCampo'));
+  assert.ok(!keys.includes('vazio'));
+  assert.notEqual(fieldLabel('speed'), 'speed');
+  assert.equal(fieldLabel('novoCampo'), 'novoCampo');
+  assert.equal(formatBytes(1536).replace(/\s/g, ' '), '1,5 KB');
+});

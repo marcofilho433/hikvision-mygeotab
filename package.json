@@ -1,0 +1,24 @@
+{
+  "name": "hikvision-videotelemetria",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Add-in MyGeotab de videotelemetria e telemetria para câmeras Hikvision (HAT-Cloud).",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "proxy:dev": "wrangler dev --config proxy/wrangler.toml",
+    "proxy:deploy": "wrangler deploy --config proxy/wrangler.toml"
+  },
+  "dependencies": {
+    "@geotab/zenith": "3.20.0",
+    "hls.js": "1.7.5",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.176.2"
+  }
+}
