@@ -11,6 +11,7 @@ import { TrackView } from './views/TrackView.jsx';
 import { RecordingsView } from './views/RecordingsView.jsx';
 import { DeviceView } from './views/DeviceView.jsx';
 import { CamerasView } from './views/CamerasView.jsx';
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 
 const TABS = [
   { id: 'fleet', name: 'Frota' },
@@ -155,7 +156,7 @@ export function App({ initialApi, initialState, register }) {
           : needsCamera && !selected ? <EmptyState description="Preencha a propriedade personalizada “ID Hikvision” do ativo com o ID da câmera para ver vídeo e telemetria.">
             Nenhum ativo com ID Hikvision no filtro atual
           </EmptyState>
-            : <>
+            : <ErrorBoundary resetKey={`${tab}|${selected?.id}|${refreshToken}`}>
               {tab === 'fleet' && <FleetView />}
               {tab === 'live' && <LiveView key={selected?.id} />}
               {tab === 'events' && <EventsView key={selected?.id} />}
@@ -163,7 +164,7 @@ export function App({ initialApi, initialState, register }) {
               {tab === 'recordings' && <RecordingsView key={selected?.id} />}
               {tab === 'device' && <DeviceView key={selected?.id} />}
               {tab === 'cameras' && <CamerasView />}
-            </>}
+            </ErrorBoundary>}
       </div>
     </main>
   </AddinContext.Provider>;

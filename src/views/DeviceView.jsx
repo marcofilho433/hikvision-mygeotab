@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Card, Chart, Pill, Summaries, SummaryTile } from '@geotab/zenith';
 import { DataTable, ErrorBanner, FieldList, Section, StatusPill } from '../components/common.jsx';
 import { FLOW_TYPES } from '../domain/fields.js';
+import { isChannelInUse } from '../domain/channels.js';
 import { addDays, formatBytes, isoDay, isoMonth, toHatUtc } from '../domain/format.js';
 import { useAddin, useAsync } from '../hooks.js';
 
@@ -61,9 +62,14 @@ export function DeviceView() {
           <FieldList record={info} />
           <h3 className="hikv-subtitle">Canais</h3>
           <div className="hikv-chips">
-            {channelList.map((channel) => <Pill key={`${channel.channelType}-${channel.channelNum}`} type="info">
-              {selected.channels?.[channel.channelNum] || channel.channelName} · {Number(channel.channelType) === 1 ? 'áudio' : 'vídeo'}
-            </Pill>)}
+            {channelList.map((channel) => {
+              const video = Number(channel.channelType) !== 1;
+              const unused = video && !isChannelInUse(selected.channels, channel.channelNum);
+              const name = (video && selected.channels?.[channel.channelNum]?.name) || channel.channelName || `CH${channel.channelNum}`;
+              return <Pill key={`${channel.channelType}-${channel.channelNum}`} type={unused ? 'default' : 'info'}>
+                {name} · {video ? 'vídeo' : 'áudio'}{unused ? ' · fora de uso' : ''}
+              </Pill>;
+            })}
           </div>
           <p className="hikv-muted">Câmera do ativo MyGeotab <strong>{selected.device.name}</strong> (propriedade “ID Hikvision”).</p>
         </Card.Content>
