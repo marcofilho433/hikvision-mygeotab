@@ -36,11 +36,11 @@ const videoChannelsOf = (hatDevice) => (hatDevice?.deviceChannelList || [])
 function PairingEditor({ hatDevice, pairing, devices, pairings, onDone, onCancel }) {
   const { api } = useAddin();
   const suggestion = useMemo(() => suggestDevice(hatDevice, devices), [hatDevice, devices]);
-  const [deviceId, setDeviceId] = useState(pairing?.geotabDeviceId || suggestion?.id || '');
+  const [deviceId, setDeviceId] = useState(pairing?.vehicleId || suggestion?.id || '');
   const [channels, setChannels] = useState(() => ({ ...(pairing?.channels || {}) }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const takenBy = pairings.find((item) => item.geotabDeviceId === deviceId && item.deviceCode !== hatDevice.terminalID);
+  const takenBy = pairings.find((item) => item.vehicleId === deviceId && item.deviceCode !== hatDevice.terminalID);
   const items = devices.map((device) => ({
     id: device.id,
     title: device.name,
@@ -54,7 +54,7 @@ function PairingEditor({ hatDevice, pairing, devices, pairings, onDone, onCancel
       const cleanChannels = Object.fromEntries(Object.entries(channels)
         .map(([key, value]) => [key, String(value || '').trim().slice(0, 40)])
         .filter(([, value]) => value));
-      await savePairing(api, { id: pairing?.id, deviceCode: hatDevice.terminalID, geotabDeviceId: deviceId, channels: cleanChannels }, await currentUserName(api));
+      await savePairing(api, { id: pairing?.id, deviceCode: hatDevice.terminalID, vehicleId: deviceId, channels: cleanChannels }, await currentUserName(api));
       await onDone(`Câmera ${hatDevice.terminalID} vinculada.`);
     } catch (saveError) {
       setError(saveError);
@@ -105,7 +105,7 @@ export function PairingView() {
     return (hat.data || [])
       .map((item) => ({ ...item, id: item.terminalID, pairing: pairingByCode.get(item.terminalID) || null }))
       .filter((item) => !term || [item.terminalID, item.serialNumber, item.plateNum, item.deviceModelCode, item.organizeName,
-        deviceById.get(item.pairing?.geotabDeviceId)?.name].some((value) => String(value || '').toLowerCase().includes(term)))
+        deviceById.get(item.pairing?.vehicleId)?.name].some((value) => String(value || '').toLowerCase().includes(term)))
       .sort((a, b) => Number(Boolean(b.pairing)) - Number(Boolean(a.pairing)) || String(a.terminalID).localeCompare(String(b.terminalID)));
   }, [hat.data, query, pairingByCode, deviceById]);
 
@@ -150,14 +150,14 @@ export function PairingView() {
         ['plate', 'Placa HAT', (item) => item.plateNum || '—'],
         ['vehicle', 'Veículo MyGeotab', (item) => {
           if (!item.pairing) return <Pill>Não vinculada</Pill>;
-          const device = deviceById.get(item.pairing.geotabDeviceId);
+          const device = deviceById.get(item.pairing.vehicleId);
           return <>
             {device ? <strong>{device.name}</strong> : <Pill type="warning">Fora do filtro ou sem acesso</Pill>}
             <br /><span className="hikv-muted">{item.pairing.updatedAt ? `atualizado ${formatDateTime(new Date(item.pairing.updatedAt))}` : ''}</span>
           </>;
         }],
         ['actions', 'Ações', (item) => <div className="hikv-inline-actions">
-          {item.pairing && deviceById.has(item.pairing.geotabDeviceId)
+          {item.pairing && deviceById.has(item.pairing.vehicleId)
             && <Button type="secondary" onClick={() => selectCamera(item.terminalID, 'live')}>Abrir</Button>}
           <Button type="tertiary" onClick={() => { setNotice(null); setEditing(item.terminalID); }}>{item.pairing ? 'Editar' : 'Vincular'}</Button>
           {item.pairing && (confirmRemove === item.terminalID
@@ -170,7 +170,7 @@ export function PairingView() {
       description="Estes vínculos apontam para câmeras que não estão mais na conta HAT-Cloud.">
       <DataTable rows={orphanPairings} columns={[
         ['code', 'Câmera', (item) => item.deviceCode],
-        ['vehicle', 'Veículo', (item) => deviceById.get(item.geotabDeviceId)?.name || item.geotabDeviceId],
+        ['vehicle', 'Veículo', (item) => deviceById.get(item.vehicleId)?.name || item.vehicleId],
         ['actions', 'Ações', (item) => <Button type="tertiary-destructive" disabled={busy} onClick={() => remove(item)}>Remover vínculo</Button>]
       ]} />
     </Section>}

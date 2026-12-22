@@ -85,7 +85,7 @@ export function TrackView() {
         onChange={(value) => value?.from && value?.to && setRange(value)} />
       <Checkbox id="hikv-track-events" checked={withEvents} onChange={() => setWithEvents((value) => !value)}>Sobrepor eventos</Checkbox>
       <Button type="secondary" disabled={!points.length} onClick={() => downloadCsv(points, `trajeto-${selected.deviceCode}.csv`)}>Exportar CSV (todos os campos)</Button>
-      <Button type="tertiary" onClick={() => goToVehicle('trips', selected.geotabDeviceId)}>Viagens no MyGeotab</Button>
+      <Button type="tertiary" onClick={() => goToVehicle('trips', selected.vehicleId)}>Viagens no MyGeotab</Button>
     </div>
     {window.truncated && <Banner type="info">O trajeto foi limitado a {MAX_DAYS} dias para respeitar o limite de requisições da HAT-Cloud.</Banner>}
     {result.data?.partial && <Banner type="warning">Período com muitos pontos: parte do trajeto não foi carregada. Reduza o período.</Banner>}

@@ -54,7 +54,7 @@ export async function savePairing(api, pairing, userName) {
   const details = {
     type: PAIRING_TYPE,
     deviceCode: String(pairing.deviceCode),
-    geotabDeviceId: pairing.geotabDeviceId,
+    vehicleId: pairing.vehicleId,
     channels: pairing.channels || {},
     updatedBy: userName || null,
     updatedAt: new Date().toISOString()

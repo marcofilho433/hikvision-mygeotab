@@ -85,8 +85,8 @@ export function App({ initialApi, initialState, register }) {
   const cameras = useMemo(() => {
     const byId = new Map(devices.map((device) => [device.id, device]));
     return pairings
-      .filter((pairing) => byId.has(pairing.geotabDeviceId))
-      .map((pairing) => ({ ...pairing, device: byId.get(pairing.geotabDeviceId) }))
+      .filter((pairing) => byId.has(pairing.vehicleId))
+      .map((pairing) => ({ ...pairing, device: byId.get(pairing.vehicleId) }))
       .sort((a, b) => String(a.device.name).localeCompare(String(b.device.name), 'pt-BR'));
   }, [devices, pairings]);
 

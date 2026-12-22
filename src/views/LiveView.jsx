@@ -74,7 +74,7 @@ export function LiveView() {
       description="Cada canal pede uma URL de uso único (válida por 60 s). A reprodução encerra sozinha após 5 minutos para economizar o plano de dados."
       actions={<div className="hikv-inline-actions">
         <div className="hikv-select-inline"><Select id="hikv-stream" title="Qualidade" label="Qualidade" items={STREAMS} value={stream} forceSelection onChange={(value) => value && setStream(value)} /></div>
-        <Button type="secondary" onClick={() => goToVehicle('map', selected.geotabDeviceId)}>Ver no mapa do MyGeotab</Button>
+        <Button type="secondary" onClick={() => goToVehicle('map', selected.vehicleId)}>Ver no mapa do MyGeotab</Button>
       </div>}>
       {status === 2 && <Banner type="info" header="Câmera em dormência">O veículo está desligado; o vídeo ao vivo só fica disponível com a ignição ligada.</Banner>}
       {status === 0 && <Banner type="warning" header="Câmera offline">Sem conexão com a HAT-Cloud. O vídeo ao vivo não está disponível.</Banner>}

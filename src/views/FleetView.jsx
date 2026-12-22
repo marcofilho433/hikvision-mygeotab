@@ -30,7 +30,7 @@ export function FleetView() {
       const codes = cameras.map((camera) => camera.deviceCode);
       const [statusMap, infoMap] = await Promise.all([
         proxy.call('devices.status', { deviceCodeList: codes.slice(0, 100) }),
-        loadStatusInfo(api, cameras.map((camera) => camera.geotabDeviceId)).catch(() => new Map())
+        loadStatusInfo(api, cameras.map((camera) => camera.vehicleId)).catch(() => new Map())
       ]);
       if (request !== requestRef.current) return;
       setStatus(statusMap || {});
@@ -68,7 +68,7 @@ export function FleetView() {
     return acc;
   }, { online: 0, sleep: 0, offline: 0 });
 
-  const rows = cameras.map((camera) => ({ id: camera.deviceCode, camera, gps: latest[camera.deviceCode], info: geotab.get(camera.geotabDeviceId) }));
+  const rows = cameras.map((camera) => ({ id: camera.deviceCode, camera, gps: latest[camera.deviceCode], info: geotab.get(camera.vehicleId) }));
 
   return <>
     <Summaries>
@@ -94,7 +94,7 @@ export function FleetView() {
           const position = normalizePosition(gps);
           return <span className="hikv-inline-actions">
             {position && <a href={mapsLink(position)} target="_blank" rel="noopener noreferrer">Ver posição</a>}
-            <Button type="tertiary" onClick={() => goToVehicle('map', camera.geotabDeviceId)}>Mapa MyGeotab</Button>
+            <Button type="tertiary" onClick={() => goToVehicle('map', camera.vehicleId)}>Mapa MyGeotab</Button>
           </span>;
         }]
       ]} />

@@ -84,10 +84,10 @@ export async function allowedDeviceCodes(session, addInDataId, fetcher = fetch, 
   }, fetcher);
   const links = (Array.isArray(records) ? records : [])
     .map((record) => record.details || {})
-    .filter((details) => details.type === 'hikPairing' && details.deviceCode && details.geotabDeviceId);
+    .filter((details) => details.type === 'hikPairing' && details.deviceCode && details.vehicleId);
   const codes = new Set();
   if (links.length > 0) {
-    const calls = links.map((link) => ['Get', { typeName: 'Device', search: { id: link.geotabDeviceId }, resultsLimit: 1, propertySelector: { fields: ['id'] } }]);
+    const calls = links.map((link) => ['Get', { typeName: 'Device', search: { id: link.vehicleId }, resultsLimit: 1, propertySelector: { fields: ['id'] } }]);
     const results = await geotabCall(session, 'ExecuteMultiCall', {
       calls: calls.map(([method, params]) => ({ method, params }))
     }, fetcher);

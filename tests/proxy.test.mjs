@@ -99,7 +99,7 @@ function mockFetch({ pairedDevice = 'b1', visible = true, hat } = {}) {
       if (body.params.credentials.sessionId !== 's1') return Response.json({ error: { message: 'Incorrect login credentials', errors: [{ name: 'InvalidUserException' }] } });
       if (body.method === 'Get' && body.params.typeName === 'User') return Response.json({ result: [{ id: 'u1', name: 'user@example.com' }] });
       if (body.method === 'Get' && body.params.typeName === 'AddInData') {
-        return Response.json({ result: pairedDevice ? [{ details: { type: 'hikPairing', deviceCode: DEVICE, geotabDeviceId: pairedDevice } }] : [] });
+        return Response.json({ result: pairedDevice ? [{ details: { type: 'hikPairing', deviceCode: DEVICE, vehicleId: pairedDevice } }] : [] });
       }
       if (body.method === 'ExecuteMultiCall') return Response.json({ result: body.params.calls.map(() => (visible ? [{ id: pairedDevice }] : [])) });
       return Response.json({ error: { message: 'unexpected' } });
