@@ -90,7 +90,12 @@ test('limites: balde de fichas, janela por usuário e cache single-flight', asyn
   assert.equal(second.cached, true);
 });
 
-function mockFetch({ pairedDevice = 'b1', visible = true, hat } = {}) {
+const hikDevice = (id, value) => ({ id, customProperties: [
+  { property: { name: 'ID Hikvision', propertyType: 'String' }, ...(value === undefined ? {} : { value }) },
+  { property: { name: 'Veiculo refrigerado', propertyType: 'Boolean' }, value: 'true' }
+] });
+
+function mockFetch({ visible = true, hat, devices } = {}) {
   const calls = [];
   const fetcher = async (url, init = {}) => {
     calls.push(String(url));
@@ -98,10 +103,15 @@ function mockFetch({ pairedDevice = 'b1', visible = true, hat } = {}) {
       const body = JSON.parse(init.body);
       if (body.params.credentials.sessionId !== 's1') return Response.json({ error: { message: 'Incorrect login credentials', errors: [{ name: 'InvalidUserException' }] } });
       if (body.method === 'Get' && body.params.typeName === 'User') return Response.json({ result: [{ id: 'u1', name: 'user@example.com' }] });
-      if (body.method === 'Get' && body.params.typeName === 'AddInData') {
-        return Response.json({ result: pairedDevice ? [{ details: { type: 'hikPairing', deviceCode: DEVICE, vehicleId: pairedDevice } }] : [] });
+      if (body.method === 'Get' && body.params.typeName === 'Device') {
+        assert.ok(body.params.propertySelector.fields.includes('customProperties'));
+        // O MyGeotab só devolve os ativos visíveis à sessão; "visible: false" simula ativo fora dos grupos do usuário.
+        return Response.json({ result: visible ? (devices || [hikDevice('b1', DEVICE), hikDevice('b2')]) : [hikDevice('b2')] });
       }
-      if (body.method === 'ExecuteMultiCall') return Response.json({ result: body.params.calls.map(() => (visible ? [{ id: pairedDevice }] : [])) });
+      if (body.method === 'Get' && body.params.typeName === 'AddInData') {
+        // Vínculo antigo em AddInData não pode liberar câmera.
+        return Response.json({ result: [{ details: { type: 'hikPairing', deviceCode: '22222222222', vehicleId: 'b2' } }] });
+      }
       return Response.json({ error: { message: 'unexpected' } });
     }
     return hat(String(url), init);
@@ -229,4 +239,23 @@ test('limite de GPS da HAT: espaça chamadas e repete após maximum_of_1_gps_req
   assert.equal(response.status, 200);
   assert.equal(hatCalls, 2);
   assert.ok(slept.some((ms) => ms >= 3000), 'deve aguardar a janela de 3 s antes de repetir');
+});
+
+test('ID Hikvision: lista da conta é filtrada e vínculo em AddInData não libera câmera', async () => {
+  resetAuthCaches();
+  const handle = createHandler({
+    fetcher: mockFetch({
+      devices: [hikDevice('b1', ` ${DEVICE} `), hikDevice('b2'), hikDevice('b3', 'texto-invalido')],
+      hat: async () => Response.json({ status: 0, data: { totalPages: 1, totalRecords: 3, results: [
+        { terminalID: DEVICE }, { terminalID: '22222222222' }, { terminalID: '33333333333' }
+      ] } })
+    }).fetcher,
+    sleep: async () => {}
+  });
+  const list = await (await call(handle, 'devices.list', { pageNo: 1, pageSize: 200 })).json();
+  assert.deepEqual(list.data.results.map((item) => item.terminalID), [DEVICE]);
+  assert.equal(list.data.totalRecords, 1);
+  assert.equal((await call(handle, 'gps.latest', { deviceCode: '22222222222' })).status, 403);
+  assert.equal((await call(handle, 'drivers.list', {})).status, 400);
+  assert.equal((await call(handle, 'groups.tree', {})).status, 400);
 });

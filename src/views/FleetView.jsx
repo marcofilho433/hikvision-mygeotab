@@ -68,7 +68,7 @@ export function FleetView() {
     return acc;
   }, { online: 0, sleep: 0, offline: 0 });
 
-  const rows = cameras.map((camera) => ({ id: camera.deviceCode, camera, gps: latest[camera.deviceCode], info: geotab.get(camera.vehicleId) }));
+  const rows = cameras.map((camera) => ({ id: camera.id, camera, gps: latest[camera.deviceCode], info: geotab.get(camera.vehicleId) }));
 
   return <>
     <Summaries>
@@ -81,7 +81,7 @@ export function FleetView() {
       description={`Status e última posição reportada pela câmera. Atualização automática a cada minuto${updatedAt ? ` · última às ${updatedAt.toLocaleTimeString('pt-BR')}` : ''}.`}>
       <ErrorBanner error={error} onRetry={load} />
       <DataTable rows={rows} isLoading={loading} empty="Nenhuma câmera vinculada aos veículos do filtro atual." columns={[
-        ['vehicle', 'Veículo', ({ camera }) => <Button type="tertiary" onClick={() => selectCamera(camera.deviceCode, 'live')}>{camera.device.name}</Button>],
+        ['vehicle', 'Veículo', ({ camera }) => <Button type="tertiary" onClick={() => selectCamera(camera.id, 'live')}>{camera.device.name}</Button>],
         ['code', 'Câmera (terminal)', ({ camera }) => camera.deviceCode],
         ['status', 'Status', ({ camera }) => <StatusPill status={status[camera.deviceCode]} />],
         ['last', 'Último GPS da câmera', ({ gps }) => gps ? relativeTime(recordDate(gps)) : '—'],

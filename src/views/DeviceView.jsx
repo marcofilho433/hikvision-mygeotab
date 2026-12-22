@@ -2,11 +2,8 @@ import React, { useMemo } from 'react';
 import { Card, Chart, Pill, Summaries, SummaryTile } from '@geotab/zenith';
 import { DataTable, ErrorBanner, FieldList, Section, StatusPill } from '../components/common.jsx';
 import { FLOW_TYPES } from '../domain/fields.js';
-import { addDays, formatBytes, formatDateTime, isoDay, isoMonth, toHatUtc } from '../domain/format.js';
+import { addDays, formatBytes, isoDay, isoMonth, toHatUtc } from '../domain/format.js';
 import { useAddin, useAsync } from '../hooks.js';
-
-const DRIVER_STATUS = { 1: { label: 'Ativo', tone: 'success' }, 2: { label: 'Suspenso', tone: 'warning' }, 3: { label: 'Desligado', tone: 'default' } };
-const DRIVER_TYPES = { 1: 'Efetivo', 2: 'Reserva' };
 
 async function findHatDevice(proxy, code) {
   for (let page = 1; page <= 10; page += 1) {
@@ -36,7 +33,6 @@ export function DeviceView() {
   const hat = useAsync(() => findHatDevice(proxy, code), [code]);
   const car = useAsync(() => proxy.call('car.detail', { deviceCode: code }), [code]);
   const face = useAsync(() => proxy.call('face.info', { deviceCode: code }), [code]);
-  const drivers = useAsync(() => proxy.call('drivers.list', { pageNo: 1, pageSize: 100 }), []);
   const flow = useAsync(() => loadFlow(proxy, code), [code]);
 
   const byType = useMemo(() => {
@@ -69,7 +65,7 @@ export function DeviceView() {
               {selected.channels?.[channel.channelNum] || channel.channelName} · {Number(channel.channelType) === 1 ? 'áudio' : 'vídeo'}
             </Pill>)}
           </div>
-          <p className="hikv-muted">Vinculado ao veículo MyGeotab <strong>{selected.device.name}</strong>{selected.updatedAt ? ` em ${formatDateTime(new Date(selected.updatedAt))}` : ''}.</p>
+          <p className="hikv-muted">Câmera do ativo MyGeotab <strong>{selected.device.name}</strong> (propriedade “ID Hikvision”).</p>
         </Card.Content>
       </Card>
       <div className="hikv-stack">
@@ -106,20 +102,6 @@ export function DeviceView() {
           ['bytes', 'Volume', (item) => formatBytes(item.bytes)]
         ]} />
       </div>
-    </Section>
-    <Section id="hikv-drivers" title="Motoristas cadastrados na HAT-Cloud" description="Cadastro da conta HAT-Cloud usado no reconhecimento facial e na jornada.">
-      <ErrorBanner error={drivers.error} onRetry={drivers.reload} title="Falha ao listar motoristas" />
-      <DataTable rows={(drivers.data?.results || []).map((item) => ({ ...item, id: String(item.id) }))} isLoading={drivers.loading} empty="Nenhum motorista cadastrado." columns={[
-        ['photo', 'Foto', (item) => item.mediaUrl ? <img className="hikv-avatar" src={item.mediaUrl} alt={`Foto de ${item.name}`} loading="lazy" /> : '—'],
-        ['name', 'Nome', (item) => item.name],
-        ['group', 'Grupo', (item) => item.groupName || '—'],
-        ['phone', 'Telefone', (item) => item.phone || '—'],
-        ['license', 'CNH', (item) => item.driverLicenseNumber || '—'],
-        ['ibutton', 'iButton', (item) => item.buttonCode || '—'],
-        ['type', 'Tipo', (item) => DRIVER_TYPES[item.driverType] || '—'],
-        ['status', 'Situação', (item) => { const meta = DRIVER_STATUS[item.driverStatus]; return meta ? <Pill type={meta.tone}>{meta.label}</Pill> : '—'; }],
-        ['hire', 'Admissão', (item) => item.hireDate || '—']
-      ]} />
     </Section>
   </>;
 }

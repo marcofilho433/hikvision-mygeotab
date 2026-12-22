@@ -2,6 +2,8 @@
 // confirma, com a própria API do MyGeotab, que a sessão é válida e que o veículo vinculado à
 // câmera está visível para esse usuário (respeita grupos e permissões da plataforma).
 
+import { hikvisionDeviceSearch, hikvisionIdOf } from './hikvisionId.js';
+
 export class AuthError extends Error {
   constructor(message, status = 401) {
     super(message);
@@ -72,28 +74,19 @@ export async function validateSession(session, fetcher = fetch, now = Date.now()
 }
 
 /**
- * Lê os vínculos câmera→veículo (AddInData) com a sessão do usuário e mantém apenas os veículos
- * que o próprio MyGeotab devolve para ele. O resultado é o conjunto de deviceCodes permitidos.
+ * Câmeras permitidas = valores da propriedade personalizada "ID Hikvision" dos ativos que o próprio
+ * MyGeotab devolve para a sessão do usuário (respeita grupos e permissões). Vínculos em AddInData
+ * não liberam câmera.
  */
-export async function allowedDeviceCodes(session, addInDataId, fetcher = fetch, now = Date.now()) {
+export async function allowedDeviceCodes(session, fetcher = fetch, now = Date.now()) {
   const key = sessionKey(session);
   const cached = pairings.get(key);
   if (cached && cached.expires > now) return cached.codes;
-  const records = await geotabCall(session, 'Get', {
-    typeName: 'AddInData', search: { addInId: addInDataId, whereClause: 'type = "hikPairing"' }
-  }, fetcher);
-  const links = (Array.isArray(records) ? records : [])
-    .map((record) => record.details || {})
-    .filter((details) => details.type === 'hikPairing' && details.deviceCode && details.vehicleId);
+  const devices = await geotabCall(session, 'Get', hikvisionDeviceSearch([], new Date(now).toISOString()), fetcher);
   const codes = new Set();
-  if (links.length > 0) {
-    const calls = links.map((link) => ['Get', { typeName: 'Device', search: { id: link.vehicleId }, resultsLimit: 1, propertySelector: { fields: ['id'] } }]);
-    const results = await geotabCall(session, 'ExecuteMultiCall', {
-      calls: calls.map(([method, params]) => ({ method, params }))
-    }, fetcher);
-    links.forEach((link, index) => {
-      if (Array.isArray(results?.[index]) && results[index].length > 0) codes.add(String(link.deviceCode));
-    });
+  for (const device of Array.isArray(devices) ? devices : []) {
+    const code = hikvisionIdOf(device);
+    if (code) codes.add(code);
   }
   pairings.set(key, { codes, expires: now + PAIRING_TTL_MS });
   if (pairings.size > 500) pairings.delete(pairings.keys().next().value);

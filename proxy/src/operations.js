@@ -86,19 +86,16 @@ const utcFlag = (params) => (params.utc === 0 || params.utc === '0' ? '0' : '1')
 
 /**
  * scope:
- *  - account: dados do cadastro HAT (lista de dispositivos, motoristas, grupos) para o vínculo.
- *  - device: exige que o deviceCode esteja vinculado a um veículo visível ao usuário no MyGeotab.
+ *  - filtered: lista da conta HAT-Cloud; o resultado é filtrado no servidor para conter só as câmeras
+ *    presentes no "ID Hikvision" de ativos visíveis ao usuário (a conta é compartilhada entre clientes).
+ *  - device/devices: exige que o deviceCode esteja no "ID Hikvision" de um ativo visível ao usuário.
+ * Listagens de conta sem filtro por câmera (motoristas, grupos) não existem: expõem dados de outros clientes.
  * kind: read (cacheável, com retry) | action (sem cache, limite mais estrito).
  */
 export const OPERATIONS = {
   'devices.list': {
-    scope: 'account', kind: 'read', ttl: 60, method: 'GET', path: '/v2/device/list/',
+    scope: 'filtered', kind: 'read', ttl: 60, method: 'GET', path: '/v2/device/list/',
     build: (p) => pagination(p, 200)
-  },
-  'groups.tree': { scope: 'account', kind: 'read', ttl: 300, method: 'GET', path: '/v2/group/list', build: () => ({}) },
-  'drivers.list': {
-    scope: 'account', kind: 'read', ttl: 300, method: 'GET', path: '/v2/driver/page',
-    build: (p) => pagination(p, 100)
   },
   'devices.status': {
     scope: 'devices', kind: 'read', ttl: 15, method: 'GET', path: '/v2/device/status/',

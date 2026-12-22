@@ -67,3 +67,16 @@ test('campos: rótulos pt-BR, ocultos e desconhecidos preservados', () => {
   assert.equal(fieldLabel('novoCampo'), 'novoCampo');
   assert.equal(formatBytes(1536).replace(/\s/g, ' '), '1,5 KB');
 });
+
+test('ID Hikvision: lê a propriedade personalizada do ativo', async () => {
+  const { hikvisionIdOf, hikvisionDeviceSearch } = await import('../proxy/src/hikvisionId.js');
+  const prop = (name, value) => ({ property: { name }, ...(value === undefined ? {} : { value }) });
+  assert.equal(hikvisionIdOf({ customProperties: [prop('Veiculo refrigerado', 'true'), prop('ID Hikvision', ' 16173306957 ')] }), '16173306957');
+  assert.equal(hikvisionIdOf({ customProperties: [prop('id  hikvision', '16173306957')] }), '16173306957');
+  assert.equal(hikvisionIdOf({ customProperties: [prop('ID Hikvision')] }), null);
+  assert.equal(hikvisionIdOf({ customProperties: [prop('ID Hikvision', 'abc')] }), null);
+  assert.equal(hikvisionIdOf({}), null);
+  const search = hikvisionDeviceSearch([{ id: 'g1' }], '2026-12-22T00:00:00.000Z');
+  assert.deepEqual(search.search, { fromDate: '2026-12-22T00:00:00.000Z', groups: [{ id: 'g1' }] });
+  assert.ok(search.propertySelector.fields.includes('customProperties'));
+});

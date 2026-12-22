@@ -9,7 +9,6 @@ workers_dev = true
 HAT_ENDPOINT = "https://us-api.hat-cloud.com:14021"
 ALLOWED_DATABASES = "logos_interna"
 ALLOWED_ORIGINS = "https://marcofilho433.github.io"
-ADDIN_DATA_ID = "akFVAfnO2VVgmW2isej8doA"
 
 [observability]
 enabled = true

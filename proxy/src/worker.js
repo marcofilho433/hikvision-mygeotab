@@ -41,7 +41,6 @@ function readConfig(env) {
     accessKey: env.HAT_ACCESS_KEY,
     accessSecret: env.HAT_ACCESS_SECRET,
     taskSecret: env.TASK_TOKEN_SECRET || `task:${env.HAT_ACCESS_SECRET}`,
-    addInDataId: env.ADDIN_DATA_ID || 'akFVAfnO2VVgmW2isej8doA',
     allowedDatabases: String(env.ALLOWED_DATABASES || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean),
     allowedOrigins: [...DEFAULT_ORIGINS, ...String(env.ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean)]
   };
@@ -162,8 +161,9 @@ export function createHandler({ fetcher = fetch, now = () => Date.now(), sleep }
     const userKey = `${session.database}|${user.id}`;
     (operation.kind === 'action' ? actionLimiter : readLimiter).check(userKey);
 
+    let allowed = null;
+    if (devices.length > 0 || operation.scope === 'filtered') allowed = await allowedDeviceCodes(session, fetcher, now());
     if (devices.length > 0) {
-      const allowed = await allowedDeviceCodes(session, config.addInDataId, fetcher, now());
       const denied = devices.filter((code) => !allowed.has(code));
       if (denied.length > 0) throw new AuthError('câmera não vinculada a um veículo visível para este usuário', 403);
     }
@@ -204,7 +204,13 @@ export function createHandler({ fetcher = fetch, now = () => Date.now(), sleep }
       return json({ ok: false, operation: name, error: { kind: 'business', code: value.business.status, message: value.business.msg } },
         mapBusinessStatus(value.business.status), cors);
     }
-    return json({ ok: true, operation: name, cached, data: value.data }, 200, cors);
+    let data = value.data;
+    if (operation.scope === 'filtered') {
+      // Só câmeras do "ID Hikvision" de ativos visíveis ao usuário; nada da conta compartilhada vaza.
+      const results = (Array.isArray(data?.results) ? data.results : []).filter((item) => allowed.has(String(item?.terminalID)));
+      data = { ...data, results, totalRecords: results.length };
+    }
+    return json({ ok: true, operation: name, cached, data }, 200, cors);
   }
 
   return async function handle(request, env) {
