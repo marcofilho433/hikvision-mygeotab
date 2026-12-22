@@ -45,3 +45,12 @@ export function playbackBatches(recordings) {
   }
   return batches;
 }
+
+/** Canais com gravação que cruza a janela (datas "yyyy-MM-dd HH:mm:ss" no mesmo fuso comparam como texto). */
+export function overlappingRecordings(segments, channels, window) {
+  return channels.map((channel) => {
+    const hits = segments.filter((segment) => Number(segment.channelNo) === channel.number
+      && segment.startTime < window.endTime && segment.endTime > window.startTime);
+    return channelRecording(channel, hits);
+  }).filter(Boolean);
+}

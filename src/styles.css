@@ -199,3 +199,10 @@
 .hikv-channel-table th { text-align: left; font-weight: 600; padding: 8px; border-bottom: 1px solid #c0ccd8; }
 .hikv-channel-table td { padding: 8px; border-bottom: 1px solid #e3e8ee; vertical-align: middle; }
 .hikv-channel-table td:last-child { width: 50%; }
+
+/* Linha do tempo por canal ("Todos os canais") */
+.hikv-timeline-lanes { display: flex; flex-direction: column; gap: 6px; }
+.hikv-timeline-lanes .hikv-timeline { margin-left: 120px; }
+.hikv-timeline--lane { margin-top: 0; }
+.hikv-timeline__label { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); width: 112px; text-align: right; font-size: 12px; color: #4e5c6a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hikv-timeline-lanes .hikv-timeline { height: 36px; }

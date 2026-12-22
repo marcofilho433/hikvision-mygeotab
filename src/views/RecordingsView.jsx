@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Banner, Button, DateRange, GET_TODAY_OPTION, Pill, Select } from '@geotab/zenith';
 import { HlsPlayer } from '../components/HlsPlayer.jsx';
+import { MultiChannelPlayback } from '../components/MultiChannelPlayback.jsx';
+import { overlappingRecordings } from '../domain/eventVideo.js';
 import { DataTable, ErrorBanner, Section } from '../components/common.jsx';
 import { DOWNLOAD_STATUS } from '../domain/fields.js';
 import { formatBytes, formatDateTime, isoDay, parseHatTime } from '../domain/format.js';
@@ -15,6 +17,7 @@ const STORAGE = [
 ];
 const MEDIA = { 0: 'Áudio e vídeo', 1: 'Áudio', 2: 'Vídeo' };
 const TASKS_KEY = 'hikv.downloadTasks';
+const ALL_CHANNELS = 'all';
 
 /** Normaliza a resposta de videoList: a referência documenta objeto paginado, a API real devolve lista. */
 export function videoItems(data) {
@@ -37,12 +40,13 @@ function writeTasks(tasks) {
   } catch { /* armazenamento indisponível: tarefas ficam só na sessão */ }
 }
 
-function Timeline({ day, segments, timeZone, onPick, current }) {
+function Timeline({ day, segments, timeZone, onPick, current, label, showTicks = true }) {
   const dayStart = parseHatTime(`${day} 00:00:00`, timeZone)?.getTime();
   if (!dayStart) return null;
   const span = 86_400_000;
-  return <div className="hikv-timeline" role="list" aria-label="Linha do tempo das gravações do dia">
-    {[0, 3, 6, 9, 12, 15, 18, 21].map((hour) => <span key={hour} className="hikv-timeline__tick" style={{ left: `${(hour / 24) * 100}%` }}>{String(hour).padStart(2, '0')}h</span>)}
+  return <div className={`hikv-timeline${showTicks ? '' : ' hikv-timeline--lane'}`} role="list" aria-label={label ? `Linha do tempo · ${label}` : 'Linha do tempo das gravações do dia'}>
+    {label && <span className="hikv-timeline__label">{label}</span>}
+    {showTicks && [0, 3, 6, 9, 12, 15, 18, 21].map((hour) => <span key={hour} className="hikv-timeline__tick" style={{ left: `${(hour / 24) * 100}%` }}>{String(hour).padStart(2, '0')}h</span>)}
     {segments.map((segment) => {
       const start = parseHatTime(segment.startTime, timeZone)?.getTime();
       const end = parseHatTime(segment.endTime, timeZone)?.getTime();
@@ -73,16 +77,30 @@ export function RecordingsView() {
   const timeZone = Number(detail.data?.timeZone ?? -3);
   const channels = videoChannels(detail.data, selected);
   const channelKey = channels.map((item) => item.number).join(',');
+  const allChannels = channel === ALL_CHANNELS;
   // Canal 1 pode estar fora de uso: cai para o primeiro canal em uso.
   useEffect(() => {
-    if (channels.length && !channels.some((item) => String(item.number) === channel)) setChannel(String(channels[0].number));
+    if (channels.length && !allChannels && !channels.some((item) => String(item.number) === channel)) setChannel(String(channels[0].number));
   }, [channelKey]);
   const day = isoDay(range.from);
-  const list = useAsync(() => proxy.call('video.list', {
-    deviceCode: code, startTime: `${day} 00:00:00`, endTime: `${day} 23:59:59`, channelNo: Number(channel), streamType: 0, storeType: Number(storage)
-  }), [code, day, channel, storage]);
+  // "Todos os canais": uma consulta por canal em uso, em sequência (respeita o limite da HAT-Cloud).
+  const list = useAsync(async () => {
+    const query = (number) => proxy.call('video.list', {
+      deviceCode: code, startTime: `${day} 00:00:00`, endTime: `${day} 23:59:59`, channelNo: number, streamType: 0, storeType: Number(storage)
+    });
+    if (!allChannels) return { items: videoItems(await query(Number(channel))), failed: [] };
+    const results = await runSequential(channels, (item) => query(item.number));
+    const failed = results.filter((result) => result.error);
+    if (failed.length === results.length && failed.length) throw failed[0].error;
+    return {
+      items: results.flatMap((result) => (result.error ? [] : videoItems(result.value).map((item) => ({ ...item, channelNo: item.channelNo ?? result.item.number })))),
+      failed: failed.map((result) => result.item.name)
+    };
+  }, [code, day, channel, storage, allChannels ? channelKey : ''], { enabled: !allChannels || channels.length > 0 });
 
-  const segments = useMemo(() => videoItems(list.data).map((item, index) => ({ ...item, id: `${item.channelNo}-${item.startTime}-${item.storeType}-${index}` })), [list.data]);
+  const segments = useMemo(() => (list.data?.items || [])
+    .map((item, index) => ({ ...item, id: `${item.channelNo}-${item.startTime}-${item.storeType}-${index}` }))
+    .sort((a, b) => a.startTime.localeCompare(b.startTime) || Number(a.channelNo) - Number(b.channelNo)), [list.data]);
   const playing = segments.find((segment) => segment.id === current) || null;
 
   useEffect(() => { setCurrent(null); }, [day, channel, storage]);
@@ -132,7 +150,12 @@ export function RecordingsView() {
     updateTasks((list) => list.filter((item) => item.taskId !== task.taskId));
   };
 
-  const channelItems = channels.map((item) => ({ id: String(item.number), title: item.name, children: `${item.name} (canal ${item.number})` }));
+  const channelItems = [
+    ...(channels.length > 1 ? [{ id: ALL_CHANNELS, title: 'Todos os canais', children: `Todos os canais (${channels.length})` }] : []),
+    ...channels.map((item) => ({ id: String(item.number), title: item.name, children: `${item.name} (canal ${item.number})` }))
+  ];
+  const multiWindow = allChannels && playing ? { startTime: playing.startTime, endTime: playing.endTime } : null;
+  const multiRecordings = multiWindow ? overlappingRecordings(segments, channels, multiWindow) : [];
 
   return <>
     <div className="hikv-filters">
@@ -145,15 +168,25 @@ export function RecordingsView() {
     </div>
     <p className="hikv-muted">Gravações no cartão do equipamento, em horário do dispositivo (UTC{timeZone >= 0 ? '+' : ''}{timeZone}). A consulta exige a câmera online.</p>
     <ErrorBanner error={list.error} onRetry={list.reload} title="Falha ao listar gravações" />
+    {list.data?.failed?.length > 0 && <Banner type="warning" size="S">Não foi possível consultar: {list.data.failed.join(', ')}. Clique em Atualizar para tentar de novo.</Banner>}
     <Section id="hikv-timeline" title={`Linha do tempo · ${day.split('-').reverse().join('/')}`}>
-      <Timeline day={day} segments={segments} timeZone={timeZone} current={current} onPick={(segment) => setCurrent(segment.id)} />
+      {allChannels
+        ? <div className="hikv-timeline-lanes">{channels.map((item, index) => <Timeline key={item.number} day={day} timeZone={timeZone} current={current}
+          segments={segments.filter((segment) => Number(segment.channelNo) === item.number)} label={item.name} showTicks={index === 0}
+          onPick={(segment) => setCurrent(segment.id)} />)}</div>
+        : <Timeline day={day} segments={segments} timeZone={timeZone} current={current} onPick={(segment) => setCurrent(segment.id)} />}
     </Section>
-    {playing && <Section id="hikv-playback" title={`Reprodução · ${channelLabel(selected.channels, playing.channelNo)} · ${playing.startTime.slice(11)}–${playing.endTime.slice(11)}`}
+    {playing && allChannels && <Section id="hikv-playback-all" title={`Reprodução · todos os canais · ${playing.startTime.slice(11)}–${playing.endTime.slice(11)}`}
+      description="Canais com gravação no mesmo horário do trecho selecionado. A reprodução encerra sozinha após 15 minutos para economizar o plano de dados."
+      actions={<Button type="secondary" onClick={() => createDownload(playing)}>Baixar {channelLabel(selected.channels, playing.channelNo)}</Button>}>
+      <MultiChannelPlayback key={playing.id} window={multiWindow} recordings={multiRecordings} maxSeconds={900} idPrefix="rec" />
+    </Section>}
+    {playing && !allChannels && <Section id="hikv-playback" title={`Reprodução · ${channelLabel(selected.channels, playing.channelNo)} · ${playing.startTime.slice(11)}–${playing.endTime.slice(11)}`}
       actions={<Button type="secondary" onClick={() => createDownload(playing)}>Baixar este trecho</Button>}>
       <HlsPlayer key={playing.id} label={`Gravação ${channelLabel(selected.channels, playing.channelNo)}`} live={false} maxSeconds={1800} requestUrl={requestPlayback} active={active} />
     </Section>}
     <Section id="hikv-recordings" title="Arquivos gravados" description={`${segments.length} trecho(s) encontrado(s).`}>
-      <DataTable rows={segments} isLoading={list.loading} empty="Nenhuma gravação neste dia/canal." active={current || undefined} onClick={(id) => setCurrent(id || null)} columns={[
+      <DataTable rows={segments} isLoading={list.loading} empty={allChannels ? 'Nenhuma gravação neste dia nos canais em uso.' : 'Nenhuma gravação neste dia/canal.'} active={current || undefined} onClick={(id) => setCurrent(id || null)} columns={[
         ['start', 'Início', (segment) => segment.startTime],
         ['end', 'Fim', (segment) => segment.endTime],
         ['channel', 'Canal', (segment) => channelLabel(selected.channels, segment.channelNo)],

@@ -116,3 +116,13 @@ test('canais: em uso por padrão, nomes, filtro de canais e alarmes de canal for
   assert.equal(alarmOnUnusedChannel({}, config), false);
   assert.equal(normalizeChannelConfig({ 1: { name: 'x'.repeat(60) } })[1].name.length, 40);
 });
+
+test('gravações em todos os canais: canais com trecho que cruza a janela', async () => {
+  const { overlappingRecordings } = await import('../src/domain/eventVideo.js');
+  const ch = (number) => ({ number, name: `CH${number}` });
+  const seg = (channelNo, startTime, endTime) => ({ channelNo, startTime, endTime, mediaType: 0, streamType: 1, storeType: 1 });
+  const segments = [seg(1, '2026-12-22 13:00:41', '2026-12-22 13:15:40'), seg(2, '2026-12-22 12:58:00', '2026-12-22 13:01:00'),
+    seg(2, '2026-12-22 13:20:00', '2026-12-22 13:30:00'), seg(3, '2026-12-22 13:15:40', '2026-12-22 13:20:00')];
+  const found = overlappingRecordings(segments, [ch(1), ch(2), ch(3)], { startTime: '2026-12-22 13:00:41', endTime: '2026-12-22 13:15:40' });
+  assert.deepEqual(found.map((item) => item.channel.number), [1, 2]);
+});
