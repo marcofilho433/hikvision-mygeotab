@@ -10,6 +10,7 @@ const DEFAULT_ORIGINS = ['https://marcofilho433.github.io'];
 const GEOTAB_ORIGIN = /^https:\/\/(?:[a-z0-9-]+\.)*geotab\.com$/i;
 const ALLOWED_ENDPOINT = /^https:\/\/[a-z]{2}-api\.hat-cloud\.com:14021$/;
 const MEDIA_RESOLVE_LIMIT = 12;
+const GPS_GAP_MS = 3100;
 
 class UpstreamError extends Error {
   constructor(message, status = 502, code = 'upstream_unavailable') {
@@ -79,6 +80,24 @@ export function createHandler({ fetcher = fetch, now = () => Date.now(), sleep }
   const readLimiter = new WindowLimiter({ limit: 120, windowMs: 60_000, now });
   const actionLimiter = new WindowLimiter({ limit: 20, windowMs: 60_000, now });
   const cache = new TtlCache({ now });
+  const wait = sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  // A HAT-Cloud aceita no máximo 1 consulta de GPS a cada 3 s: serializa e espaça essas chamadas.
+  const lanes = new Map();
+  function throttled(key, minGapMs, task) {
+    const lane = lanes.get(key) || { tail: Promise.resolve(), last: 0 };
+    lanes.set(key, lane);
+    const run = lane.tail.then(async () => {
+      const gap = lane.last + minGapMs - now();
+      if (gap > 0) await wait(gap);
+      try {
+        return await task();
+      } finally {
+        lane.last = now();
+      }
+    });
+    lane.tail = run.catch(() => undefined);
+    return run;
+  }
 
   async function hatRequest(config, method, path, query, { timeoutMs = 15_000, retry = false } = {}) {
     const attempts = retry ? 2 : 1;
@@ -153,10 +172,20 @@ export function createHandler({ fetcher = fetch, now = () => Date.now(), sleep }
       if (payload.params.taskToken !== expected) throw new AuthError('tarefa de download não pertence a esta câmera', 403);
     }
 
+    const callHat = () => hatRequest(config, operation.method, operation.path, query, {
+      timeoutMs: operation.timeoutMs, retry: operation.kind === 'read'
+    });
     const execute = async () => {
-      const body = await hatRequest(config, operation.method, operation.path, query, {
-        timeoutMs: operation.timeoutMs, retry: operation.kind === 'read'
-      });
+      let body = operation.path.startsWith('/v2/gps/') ? await throttled('gps', GPS_GAP_MS, callHat) : await callHat();
+      // Limite de frequência informado pela HAT (ex.: maximum_of_1_gps_requests_within_3_seconds): espera e tenta de novo.
+      for (let retry = 0; retry < 2 && body.status !== 0; retry += 1) {
+        const limit = /^maximum_of_\d+_\w+?_within_(\d+)_seconds?$/.exec(String(body.msg || ''));
+        if (!limit) break;
+        const gapMs = Number(limit[1]) * 1000 + 200;
+        body = operation.path.startsWith('/v2/gps/')
+          ? await throttled('gps', gapMs, callHat)
+          : await (async () => { await wait(gapMs); return callHat(); })();
+      }
       if (body.status !== 0) return { cacheable: false, business: { status: body.status, msg: body.msg || 'erro_desconhecido' } };
       let data = body.data ?? null;
       if (operation.resolveMedia) data = await resolveMedia(config, data);

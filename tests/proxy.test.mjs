@@ -207,3 +207,26 @@ test('anexos de alarme recebem URL de download resolvida no servidor', async () 
   const body = await (await call(handle, 'alarms.attach', { deviceCode: DEVICE, alarmSign: `${DEVICE}-261221141512-0-0-5532` })).json();
   assert.equal(body.data[0].downloadUrl, 'https://oss.example/a.jpg?Expires=1');
 });
+
+test('limite de GPS da HAT: espaça chamadas e repete após maximum_of_1_gps_requests_within_3_seconds', async () => {
+  resetAuthCaches();
+  let clock = 1_000_000;
+  const slept = [];
+  let hatCalls = 0;
+  const handle = createHandler({
+    now: () => clock,
+    sleep: async (ms) => { slept.push(ms); clock += ms; },
+    fetcher: mockFetch({
+      hat: async () => {
+        hatCalls += 1;
+        return hatCalls === 1
+          ? Response.json({ status: 2, msg: 'maximum_of_1_gps_requests_within_3_seconds' })
+          : Response.json({ status: 0, data: { latitude: 25.39 } });
+      }
+    }).fetcher
+  });
+  const response = await call(handle, 'gps.latest', { deviceCode: DEVICE });
+  assert.equal(response.status, 200);
+  assert.equal(hatCalls, 2);
+  assert.ok(slept.some((ms) => ms >= 3000), 'deve aguardar a janela de 3 s antes de repetir');
+});

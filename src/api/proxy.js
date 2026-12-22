@@ -19,7 +19,8 @@ const BUSINESS_MESSAGES = {
   end_time_cannot_later_than_7_days_from_start_time: 'O período máximo é de 7 dias.',
   query_flow_date_exceed_2_months: 'O período máximo de consumo mensal é de 2 meses.',
   param_illegal: 'Parâmetro recusado pela HAT-Cloud.',
-  no_this_task: 'Tarefa de download não encontrada.'
+  no_this_task: 'Tarefa de download não encontrada.',
+  maximum_of_1_gps_requests_within_3_seconds: 'Limite da HAT-Cloud: 1 consulta de GPS a cada 3 s. Tente novamente em instantes.'
 };
 
 export class ProxyError extends Error {
